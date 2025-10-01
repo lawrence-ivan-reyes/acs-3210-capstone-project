@@ -8,27 +8,36 @@ const io = new Server(server);
 
 app.use(express.static('static'));
 
-const groupData = { users: [], expenses: [], balances: {} };
+const groups = {};
 
-function calculateBalances() {
+function getGroup(groupId) {
+    if (!groups[groupId]) {
+        groups[groupId] = { users: [], expenses: [], balances: {} };
+    }
+    return groups[groupId];
+}
+
+function calculateBalances(groupId) {
+    const group = getGroup(groupId);
     const balances = {};
-    groupData.users.forEach(user => balances[user.id] = 0);
+    group.users.forEach(user => balances[user.id] = 0);
     
-    groupData.expenses.forEach(expense => {
+    group.expenses.forEach(expense => {
         const splitAmount = expense.amount / expense.splitBetween.length;
         expense.splitBetween.forEach(userId => balances[userId] -= splitAmount);
         balances[expense.paidBy] += expense.amount;
     });
     
-    groupData.balances = balances;
+    group.balances = balances;
     return balances;
 }
 
-function broadcastUpdate(event, extraData = {}) {
-    io.emit(event, {
-        activeUsers: groupData.users,
-        expenses: groupData.expenses,
-        balances: groupData.balances,
+function broadcastUpdate(groupId, event, extraData = {}) {
+    const group = getGroup(groupId);
+    io.to(groupId).emit(event, {
+        activeUsers: group.users,
+        expenses: group.expenses,
+        balances: group.balances,
         ...extraData
     });
 }
@@ -37,41 +46,59 @@ io.on('connection', (socket) => {
     console.log('User connected:', socket.id);
 
     socket.on('join-group', (data) => {
-        const user = { id: data.userId, name: data.userName };
-        if (!groupData.users.find(u => u.id === user.id)) {
-            groupData.users.push(user);
+        const { userId, userName, groupId } = data;
+        const group = getGroup(groupId);
+        
+        socket.join(groupId);
+        socket.groupId = groupId;
+        socket.userId = userId;
+        
+        if (!group.users.find(u => u.id === userId)) {
+            group.users.push({ id: userId, name: userName });
         }
-        socket.userId = user.id;
-        calculateBalances();
-        broadcastUpdate('user-joined', { user });
+        
+        calculateBalances(groupId);
+        broadcastUpdate(groupId, 'user-joined', { user: { id: userId, name: userName } });
     });
 
     socket.on('add-expense', (data) => {
+        if (!socket.groupId) return;
+        
+        const group = getGroup(socket.groupId);
         const expense = {
             id: Date.now().toString(),
             description: data.description,
             amount: parseFloat(data.amount),
             paidBy: data.paidBy,
-            paidByName: groupData.users.find(u => u.id === data.paidBy)?.name,
+            paidByName: group.users.find(u => u.id === data.paidBy)?.name,
             splitBetween: data.splitBetween
         };
-        groupData.expenses.push(expense);
-        calculateBalances();
-        broadcastUpdate('expense-added', { expense });
+        
+        group.expenses.push(expense);
+        calculateBalances(socket.groupId);
+        broadcastUpdate(socket.groupId, 'expense-added', { expense });
     });
 
     socket.on('delete-expense', (data) => {
-        groupData.expenses = groupData.expenses.filter(exp => exp.id !== data.expenseId);
-        calculateBalances();
-        broadcastUpdate('expense-deleted', { expenseId: data.expenseId });
+        if (!socket.groupId) return;
+        
+        const group = getGroup(socket.groupId);
+        group.expenses = group.expenses.filter(exp => exp.id !== data.expenseId);
+        calculateBalances(socket.groupId);
+        broadcastUpdate(socket.groupId, 'expense-deleted', { expenseId: data.expenseId });
     });
 
     socket.on('disconnect', () => {
-        const user = groupData.users.find(u => u.id === socket.userId);
+        if (!socket.groupId) return;
+        
+        const group = getGroup(socket.groupId);
+        const user = group.users.find(u => u.id === socket.userId);
+        
         if (user) {
-            groupData.users = groupData.users.filter(u => u.id !== socket.userId);
-            broadcastUpdate('user-left', { userId: user.id, userName: user.name });
+            group.users = group.users.filter(u => u.id !== socket.userId);
+            broadcastUpdate(socket.groupId, 'user-left', { userId: user.id, userName: user.name });
         }
+        
         console.log('User disconnected:', socket.id);
     });
 });

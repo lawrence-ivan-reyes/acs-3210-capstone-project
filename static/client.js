@@ -5,14 +5,24 @@ function capitalize(str) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
+// to prevent non-alphanumeric chars in group name
+document.getElementById('group-name').addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/[^a-zA-Z0-9]/g, '');
+});
+
 // join group
 document.getElementById('join-btn').addEventListener('click', () => {
     const userName = document.getElementById('user-name').value.trim();
-    if (!userName) return;
+    const groupName = document.getElementById('group-name').value.trim();
+    
+    if (!userName || !groupName) {
+        return alert('Please enter both name and group name');
+    }
     
     socket.emit('join-group', {
         userId: Date.now().toString(),
-        userName: userName
+        userName: userName,
+        groupId: groupName.toLowerCase()
     });
     
     document.getElementById('join-section').hidden = true;
