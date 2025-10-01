@@ -17,10 +17,14 @@
             <label for="group-name">Group name (letters and numbers only)</label>
             <input type="text" id="group-name" placeholder="e.g., Trip2025" pattern="[a-zA-Z0-9]+" required>
             
+            <label for="group-pin">Group PIN (4 digits)</label>
+            <input type="password" id="group-pin" placeholder="Enter 4-digit PIN" pattern="[0-9]{4}" maxlength="4" required>
+            
             <button id="join-btn">Join Group</button>
         </section>
 
         <section id="app-section" hidden>
+            <h2>Group: <span id="group-display"></span></h2>
             
             <div class="section">
                 <h2>Active Users</h2>
@@ -35,7 +39,7 @@
                 <label for="expense-amount">Amount</label>
                 <input type="number" id="expense-amount" placeholder="$0.00" step="0.01" min="0" required>
                 
-                <label for="paid-by">Paid by</label>
+                <label for="paid-by">Paid by:</label>
                 <select id="paid-by" required></select>
                 
                 <fieldset>
@@ -49,12 +53,14 @@
             <div class="section">
                 <h2>Balances</h2>
                 <div id="balances"></div>
+                <div id="payment-section"></div>
             </div>
 
             <div class="section">
                 <h2>Expense History</h2>
                 <div id="expenses"></div>
                 <div id="total-expenses"></div>
+                <button id="clear-expenses-btn">Clear All Expenses</button>
             </div>
         </section>
     </main>
