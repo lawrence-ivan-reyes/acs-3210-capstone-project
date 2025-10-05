@@ -1,4 +1,19 @@
-* { margin: 0; padding: 0; box-sizing: border-box; }
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --text: #1f2937;
+    --text-light: #374151;
+    --glass-light: rgba(255, 255, 255, 0.5);
+    --glass: rgba(255, 255, 255, 0.7);
+    --glass-strong: rgba(255, 255, 255, 0.8);
+    --border-light: 1px solid rgba(255, 255, 255, 0.6);
+    --blur-sm: blur(8px);
+    --blur-md: blur(10px);
+}
 
 body {
     font-family: "Hubot Sans", sans-serif;
@@ -15,85 +30,144 @@ body {
     backdrop-filter: blur(20px);
     border-radius: 24px;
     padding: 3rem;
-    border: 1px solid rgba(255, 255, 255, 0.5);
+    border: 1px solid var(--glass-light);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
-h1 { 
-    font-family: "Victor Mono", monospace; 
-    font-optical-sizing: auto; 
-    font-size: 2.25rem; 
-    font-weight: 700; 
-    color: #1f2937; 
-    margin-bottom: 2rem; 
-    letter-spacing: -0.03em; 
-    text-shadow: 0 2px 12px rgba(255, 255, 255, 0.8); 
-    text-align: center; 
+h1, h2 {
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: 1rem;
 }
-h2 { font-size: 1rem; font-weight: 600; color: #1f2937; margin-bottom: 1rem; letter-spacing: -0.01em; }
 
-.section { background: rgba(255, 255, 255, 0.6); backdrop-filter: blur(10px); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; border: 1px solid rgba(255, 255, 255, 0.8); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04); }
+h1 {
+    font-family: "Victor Mono", monospace;
+    font-optical-sizing: auto;
+    font-size: 2.25rem;
+    font-weight: 700;
+    margin-bottom: 2rem;
+    letter-spacing: -0.03em;
+    text-shadow: 0 2px 12px var(--glass-strong);
+    text-align: center;
+}
 
-label { display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin: 1rem 0 0.5rem; }
+h2 {
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+}
+
+.section {
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: var(--blur-md);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--glass-strong);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-light);
+    margin: 1rem 0 0.5rem;
+}
 
 input, select {
     width: 100%;
     padding: 0.625rem 0.875rem;
-    border: 1px solid rgba(255, 255, 255, 0.6);
+    border: var(--border-light);
     border-radius: 10px;
     font-size: 0.9375rem;
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(8px);
+    background: var(--glass);
+    backdrop-filter: var(--blur-sm);
 }
 
-input:focus, select:focus { outline: none; border-color: rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3), 0 4px 12px rgba(102, 126, 234, 0.2); }
+input:focus, select:focus {
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3), 0 4px 12px rgba(102, 126, 234, 0.2);
+}
 
 button {
     width: 100%;
     padding: 0.625rem 1rem;
     background: rgba(255, 255, 255, 0.95);
-    color: #1f2937;
-    border: 1px solid rgba(255, 255, 255, 0.7);
+    color: var(--text);
+    border: 1px solid var(--glass);
     border-radius: 12px;
     font-size: 0.9375rem;
     font-weight: 600;
     cursor: pointer;
     margin-top: 1.5rem;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    backdrop-filter: blur(10px);
+    backdrop-filter: var(--blur-md);
 }
 
-button:hover { background: rgba(255, 255, 255, 1); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); transform: translateY(-1px); }
+button:hover {
+    background: rgba(255, 255, 255, 1);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    transform: translateY(-1px);
+}
+
 #clear-expenses-btn { background: rgba(239, 68, 68, 0.15); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.3); }
 #clear-expenses-btn:hover { background: rgba(239, 68, 68, 0.25); }
 
-fieldset { border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 12px; padding: 1rem; margin-top: 1rem; background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(8px); }
-legend { font-size: 0.875rem; font-weight: 500; color: #1f2937; padding: 0 0.5rem; }
+fieldset {
+    border: var(--border-light);
+    border-radius: 12px;
+    padding: 1rem;
+    margin-top: 1rem;
+    background: var(--glass-light);
+    backdrop-filter: var(--blur-sm);
+}
+
+legend {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text);
+    padding: 0 0.5rem;
+}
 
 #active-users div, #balances div, #expenses div {
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(8px);
+    background: var(--glass);
+    backdrop-filter: var(--blur-sm);
     padding: 0.875rem;
     border-radius: 12px;
     margin: 0.5rem 0;
-    border: 1px solid rgba(255, 255, 255, 0.5);
+    border: 1px solid var(--glass-light);
     font-size: 0.9375rem;
-    color: #1f2937;
+    color: var(--text);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
 }
 
-#split-between label { display: inline; margin-left: 0.5rem; font-weight: 400; }
+#split-between label {
+    display: inline;
+    margin-left: 0.5rem;
+    font-weight: 400;
+}
 #split-between input[type="checkbox"] { width: auto; }
 
 #total-expenses {
     font-weight: 600;
     padding: 0.875rem;
     margin-top: 1rem;
-    background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(10px);
+    background: var(--glass-strong);
+    backdrop-filter: var(--blur-md);
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.7);
-    color: #1f2937;
+    border: 1px solid var(--glass);
+    color: var(--text);
     font-size: 0.9375rem;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
+
+#payment-section { margin-top: 1rem; }
+#payment-section select, #payment-section input { width: auto; display: inline-block; }
+#payment-section input#pay-amt { width: 100px; }
+#payment-section button, .expense-item button { width: auto; margin-top: 0; }
+#payment-section button { padding: 0.625rem 1.25rem; display: inline-block; }
+
+.expense-item { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.expense-item span { flex: 1; }
+.expense-item button { padding: 0.5rem 1rem; }
