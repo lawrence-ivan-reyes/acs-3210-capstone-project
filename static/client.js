@@ -5,13 +5,10 @@ let lastData = {};
 
 const capitalize = str => str.charAt(0).toUpperCase() + str.slice(1);
 const getEl = id => document.getElementById(id);
+const userOpts = (sel = '') => users.map(u => `<option value="${u.id}" ${u.id === sel ? 'selected' : ''}>${capitalize(u.name)}</option>`).join('');
 
-// to prevent non-alphanumeric chars in group name
-getEl('group-name').addEventListener('input', (e) => {
-    e.target.value = e.target.value.replace(/[^a-zA-Z0-9]/g, '');
-});
+getEl('group-name').addEventListener('input', (e) => e.target.value = e.target.value.replace(/[^a-zA-Z0-9]/g, ''));
 
-// join group
 getEl('join-btn').addEventListener('click', () => {
     const userName = getEl('user-name').value.trim();
     const groupName = getEl('group-name').value.trim();
@@ -23,7 +20,6 @@ getEl('join-btn').addEventListener('click', () => {
     socket.emit('join-group', { userId: Date.now().toString(), userName, groupId: groupName.toLowerCase(), pin: groupPin });
 });
 
-// add expense
 getEl('add-expense-btn').addEventListener('click', () => {
     const description = getEl('expense-desc').value.trim();
     const amount = parseFloat(getEl('expense-amount').value);
@@ -37,51 +33,31 @@ getEl('add-expense-btn').addEventListener('click', () => {
     getEl('expense-amount').value = '';
 });
 
-// clear all expenses
 getEl('clear-expenses-btn').addEventListener('click', () => {
     if (confirm('Are you sure you want to clear all expenses?')) socket.emit('clear-expenses');
 });
 
-const userOptions = (selectedId = '') => users.map(u => 
-    `<option value="${u.id}" ${u.id === selectedId ? 'selected' : ''}>${capitalize(u.name)}</option>`
-).join('');
-
-// edit expense
 function startEdit(exp) {
     editingExpenseId = exp.id;
-    const editForm = exp.isPayment ? `
-        <select id="edit-payer">${userOptions(exp.paidBy)}</select> paid
-        <select id="edit-payee">${userOptions(exp.payee)}</select> $
-        <input type="number" id="edit-amount" value="${exp.amount}" step="0.01" style="width: 80px;">
-    ` : `
-        <input type="text" id="edit-desc" value="${exp.description}" style="width: 150px;">
-        <input type="number" id="edit-amount" value="${exp.amount}" step="0.01" style="width: 80px;">
-        <label>Paid by:</label>
-        <select id="edit-paidby">${userOptions(exp.paidBy)}</select>
-    `;
+    const form = exp.isPayment ? 
+        `<select id="edit-payer">${userOpts(exp.paidBy)}</select> paid <select id="edit-payee">${userOpts(exp.payee)}</select> $<input type="number" id="edit-amount" value="${exp.amount}" step="0.01" style="width: 80px;">` :
+        `<input type="text" id="edit-desc" value="${exp.description}" style="width: 150px;"><input type="number" id="edit-amount" value="${exp.amount}" step="0.01" style="width: 80px;"><select id="edit-paidby">${userOpts(exp.paidBy)}</select>`;
     
-    document.querySelector(`[data-expense-id="${exp.id}"]`).innerHTML = `
-        ${editForm}
-        <button onclick="saveEdit('${exp.id}')">Save</button>
-        <button onclick="cancelEdit()">Cancel</button>
-    `;
+    document.querySelector(`[data-expense-id="${exp.id}"]`).innerHTML = `${form}<button onclick="saveEdit('${exp.id}')">Save</button><button onclick="cancelEdit()">Cancel</button>`;
     if (!exp.isPayment) getEl('edit-desc')?.focus();
 }
 
-function saveEdit(expenseId) {
+function saveEdit(id) {
     const amount = parseFloat(getEl('edit-amount').value);
-    const isPayer = getEl('edit-payer');
+    const isPay = getEl('edit-payer');
+    const data = isPay ? 
+        { expenseId: id, amount, paidBy: isPay.value, payee: getEl('edit-payee').value } :
+        { expenseId: id, amount, paidBy: getEl('edit-paidby').value, description: getEl('edit-desc').value.trim() };
     
-    const data = isPayer ? {
-        expenseId, amount, paidBy: isPayer.value, payee: getEl('edit-payee').value
-    } : {
-        expenseId, amount, paidBy: getEl('edit-paidby').value, description: getEl('edit-desc').value.trim()
-    };
-    
-    if (amount && data.paidBy && (isPayer || data.description)) {
+    if (amount && data.paidBy && (isPay || data.description)) {
         socket.emit('edit-expense', data);
+        editingExpenseId = null;
     }
-    editingExpenseId = null;
 }
 
 function cancelEdit() {
@@ -92,12 +68,10 @@ function cancelEdit() {
 function recordPayment() {
     const amount = parseFloat(getEl('pay-amt').value);
     if (!amount || amount <= 0) return alert('Enter amount');
-    
     socket.emit('record-payment', { payer: getEl('payer').value, payee: getEl('payee').value, amount });
     getEl('pay-amt').value = '';
 }
 
-// handle successful join
 socket.on('join-success', (data) => {
     users = data.activeUsers;
     getEl('join-section').hidden = true;
@@ -106,71 +80,52 @@ socket.on('join-success', (data) => {
     render(data);
 });
 
-// handle wrong PIN
 socket.on('join-error', (data) => alert(data.message));
 
-// all socket events just render
-['user-joined', 'expense-added', 'expense-deleted', 'expenses-cleared', 'expense-edited', 'user-left'].forEach(event => {
-    socket.on(event, (data) => {
+['user-joined', 'expense-added', 'expense-deleted', 'expenses-cleared', 'expense-edited', 'user-left'].forEach(e => {
+    socket.on(e, (data) => {
         if (data.activeUsers) users = data.activeUsers;
         lastData = data;
         render(data);
     });
 });
 
-// to render UI
 function render(data = {}) {
     const { activeUsers = users, balances = {}, expenses = [] } = data;
     
-    // active users
     getEl('active-users').innerHTML = activeUsers.map((u, i) => `<div>${i + 1}. ${capitalize(u.name)}</div>`).join('');
-    
-    // 'paid by' dropdown  
     getEl('paid-by').innerHTML = activeUsers.map(u => `<option value="${u.id}">${capitalize(u.name)}</option>`).join('');
+    getEl('split-between').innerHTML = activeUsers.map(u => `<label><input type="checkbox" class="split-checkbox" value="${u.id}" checked>${capitalize(u.name)}</label>`).join('');
     
-    // split checkboxes
-    getEl('split-between').innerHTML = activeUsers.map(u => `
-        <label>
-            <input type="checkbox" class="split-checkbox" value="${u.id}" checked>
-            ${capitalize(u.name)}
-        </label>
-    `).join('');
+    const pos = Object.entries(balances).filter(([_, b]) => b > 0);
+    const neg = Object.entries(balances).filter(([_, b]) => b < 0);
+    const msgs = [];
     
-    // balances
-    const positive = Object.entries(balances).filter(([_, bal]) => bal > 0);
-    const negative = Object.entries(balances).filter(([_, bal]) => bal < 0);
-    const messages = [];
-    
-    negative.forEach(([owerId, owesAmount]) => {
-        const ower = users.find(u => u.id === owerId);
-        positive.forEach(([owedId]) => {
-            const owed = users.find(u => u.id === owedId);
-            messages.push(`${capitalize(ower?.name)} owes ${capitalize(owed?.name)} $${Math.abs(owesAmount).toFixed(2)}`);
+    neg.forEach(([oid, amt]) => {
+        const ower = users.find(u => u.id === oid)?.name;
+        pos.forEach(([wid]) => {
+            const owed = users.find(u => u.id === wid)?.name;
+            msgs.push(`${capitalize(ower)} owes ${capitalize(owed)} $${Math.abs(amt).toFixed(2)}`);
         });
     });
     
-    Object.entries(balances).forEach(([userId, balance]) => {
-        if (balance === 0) messages.push(`${capitalize(users.find(u => u.id === userId)?.name)} is settled up`);
+    Object.entries(balances).forEach(([uid, bal]) => {
+        if (bal === 0) msgs.push(`${capitalize(users.find(u => u.id === uid)?.name)} is settled up`);
     });
     
-    getEl('balances').innerHTML = messages.length > 0
-        ? messages.map(msg => `<div class="balance-item">${msg}</div>`).join('')
-        : '<div>No balances yet</div>';
+    getEl('balances').innerHTML = msgs.length ? msgs.map(m => `<div class="balance-item">${m}</div>`).join('') : '<div>No balances yet</div>';
     
-    // payment section
-    const opts = arr => arr.map(([id]) => `<option value="${id}">${capitalize(users.find(u => u.id === id)?.name)}</option>`).join('');
-    getEl('payment-section').innerHTML = negative.length > 0 && positive.length > 0 ? `
+    getEl('payment-section').innerHTML = neg.length && pos.length ? `
         <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #ccc;">
             <strong>Record Payment:</strong>
-            <select id="payer">${opts(negative)}</select> paid
-            <select id="payee">${opts(positive)}</select> $
+            <select id="payer">${neg.map(([id]) => `<option value="${id}">${capitalize(users.find(u => u.id === id)?.name)}</option>`).join('')}</select> paid
+            <select id="payee">${pos.map(([id]) => `<option value="${id}">${capitalize(users.find(u => u.id === id)?.name)}</option>`).join('')}</select> $
             <input type="number" id="pay-amt" step="0.01" min="0" style="width: 70px;">
             <button onclick="recordPayment()">Record</button>
         </div>
     ` : '';
     
-    // expenses
-    if (expenses.length > 0) {
+    if (expenses.length) {
         getEl('expenses').innerHTML = expenses.map(exp => `
             <div class="expense-item" data-expense-id="${exp.id}">
                 ${editingExpenseId === exp.id ? '' : `
@@ -180,9 +135,7 @@ function render(data = {}) {
                 `}
             </div>
         `).join('');
-        
-        const total = expenses.reduce((sum, exp) => sum + exp.amount, 0);
-        getEl('total-expenses').innerHTML = `<strong>Total: $${total.toFixed(2)}</strong>`;
+        getEl('total-expenses').innerHTML = `<strong>Total: $${expenses.reduce((s, e) => s + e.amount, 0).toFixed(2)}</strong>`;
     } else {
         getEl('expenses').innerHTML = '<div>No expenses yet</div>';
         getEl('total-expenses').innerHTML = '';
