@@ -42,29 +42,44 @@ getEl('clear-expenses-btn').addEventListener('click', () => {
     if (confirm('Are you sure you want to clear all expenses?')) socket.emit('clear-expenses');
 });
 
+const userOptions = (selectedId = '') => users.map(u => 
+    `<option value="${u.id}" ${u.id === selectedId ? 'selected' : ''}>${capitalize(u.name)}</option>`
+).join('');
+
 // edit expense
-function startEdit(expenseId, description, amount, paidBy) {
-    editingExpenseId = expenseId;
-    const userOptions = users.map(u => `<option value="${u.id}" ${u.id === paidBy ? 'selected' : ''}>${capitalize(u.name)}</option>`).join('');
-    
-    document.querySelector(`[data-expense-id="${expenseId}"]`).innerHTML = `
-        <input type="text" id="edit-desc" value="${description}" style="width: 150px;">
-        <input type="number" id="edit-amount" value="${amount}" step="0.01" style="width: 80px;">
+function startEdit(exp) {
+    editingExpenseId = exp.id;
+    const editForm = exp.isPayment ? `
+        <select id="edit-payer">${userOptions(exp.paidBy)}</select> paid
+        <select id="edit-payee">${userOptions(exp.payee)}</select> $
+        <input type="number" id="edit-amount" value="${exp.amount}" step="0.01" style="width: 80px;">
+    ` : `
+        <input type="text" id="edit-desc" value="${exp.description}" style="width: 150px;">
+        <input type="number" id="edit-amount" value="${exp.amount}" step="0.01" style="width: 80px;">
         <label>Paid by:</label>
-        <select id="edit-paidby">${userOptions}</select>
-        <button onclick="saveEdit('${expenseId}')">Save</button>
+        <select id="edit-paidby">${userOptions(exp.paidBy)}</select>
+    `;
+    
+    document.querySelector(`[data-expense-id="${exp.id}"]`).innerHTML = `
+        ${editForm}
+        <button onclick="saveEdit('${exp.id}')">Save</button>
         <button onclick="cancelEdit()">Cancel</button>
     `;
-    getEl('edit-desc').focus();
+    if (!exp.isPayment) getEl('edit-desc')?.focus();
 }
 
 function saveEdit(expenseId) {
-    const newDesc = getEl('edit-desc').value.trim();
-    const newAmount = parseFloat(getEl('edit-amount').value);
-    const newPaidBy = getEl('edit-paidby').value;
+    const amount = parseFloat(getEl('edit-amount').value);
+    const isPayer = getEl('edit-payer');
     
-    if (newDesc && newAmount && newPaidBy) {
-        socket.emit('edit-expense', { expenseId, description: newDesc, amount: newAmount, paidBy: newPaidBy });
+    const data = isPayer ? {
+        expenseId, amount, paidBy: isPayer.value, payee: getEl('edit-payee').value
+    } : {
+        expenseId, amount, paidBy: getEl('edit-paidby').value, description: getEl('edit-desc').value.trim()
+    };
+    
+    if (amount && data.paidBy && (isPayer || data.description)) {
+        socket.emit('edit-expense', data);
     }
     editingExpenseId = null;
 }
@@ -160,7 +175,7 @@ function render(data = {}) {
             <div class="expense-item" data-expense-id="${exp.id}">
                 ${editingExpenseId === exp.id ? '' : `
                     <span>${capitalize(exp.description)}: $${exp.amount.toFixed(2)} (Paid by: ${capitalize(exp.paidByName)})</span>
-                    <button onclick="startEdit('${exp.id}', '${exp.description}', ${exp.amount}, '${exp.paidBy}')">Edit</button>
+                    <button onclick='startEdit(${JSON.stringify(exp)})'>Edit</button>
                     <button onclick="socket.emit('delete-expense', {expenseId: '${exp.id}'})">×</button>
                 `}
             </div>

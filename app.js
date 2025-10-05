@@ -95,15 +95,25 @@ io.on('connection', (socket) => {
     socket.on('edit-expense', (data) => {
         if (!socket.groupId) return;
         
-        const expense = getGroup(socket.groupId).expenses.find(exp => exp.id === data.expenseId);
-        if (expense) {
+        const group = getGroup(socket.groupId);
+        const expense = group.expenses.find(exp => exp.id === data.expenseId);
+        if (!expense) return;
+        
+        expense.amount = parseFloat(data.amount);
+        expense.paidBy = data.paidBy;
+        expense.paidByName = group.users.find(u => u.id === data.paidBy)?.name;
+        
+        if (expense.isPayment) {
+            const payeeName = group.users.find(u => u.id === data.payee)?.name;
+            expense.description = `${capitalize(expense.paidByName)} paid ${capitalize(payeeName)}`;
+            expense.payee = data.payee;
+            expense.splitBetween = [data.payee];
+        } else {
             expense.description = data.description;
-            expense.amount = parseFloat(data.amount);
-            expense.paidBy = data.paidBy;
-            expense.paidByName = getGroup(socket.groupId).users.find(u => u.id === data.paidBy)?.name;
-            calculateBalances(socket.groupId);
-            broadcastUpdate(socket.groupId, 'expense-edited');
         }
+        
+        calculateBalances(socket.groupId);
+        broadcastUpdate(socket.groupId, 'expense-edited');
     });
 
     socket.on('record-payment', (data) => {
@@ -111,14 +121,17 @@ io.on('connection', (socket) => {
         
         const group = getGroup(socket.groupId);
         const payerName = group.users.find(u => u.id === data.payer)?.name;
+        const payeeName = group.users.find(u => u.id === data.payee)?.name;
         
         group.expenses.push({
             id: Date.now().toString(),
-            description: `${capitalize(payerName)} paid ${capitalize(group.users.find(u => u.id === data.payee)?.name)}`,
+            description: `${capitalize(payerName)} paid ${capitalize(payeeName)}`,
             amount: parseFloat(data.amount),
             paidBy: data.payer,
             paidByName: payerName,
-            splitBetween: [data.payee]
+            splitBetween: [data.payee],
+            isPayment: true,
+            payee: data.payee
         });
         
         calculateBalances(socket.groupId);
